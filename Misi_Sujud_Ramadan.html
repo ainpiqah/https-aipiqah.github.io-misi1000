@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Misi 1000 Sujud Mobile</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --navy: #1a2c4e; --orange: #f39c12; --bg: #f4f7fa; 
+            --white: #ffffff; --green: #2ecc71; --text: #2d3436;
+            --blue: #3498db;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+        /* HEADER MOBILE */
+        .app-header {
+            background: var(--navy); color: white; padding: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2); flex-shrink: 0;
+        }
+        .app-header h1 { margin: 0; font-size: 1rem; letter-spacing: 1px; }
+        #sync-status { font-size: 10px; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.1); }
+        .status-online { color: var(--green); }
+        .status-offline { color: #ff7675; }
+
+        /* CONTENT AREA */
+        .main-container { flex: 1; overflow-y: auto; padding: 15px; padding-bottom: 90px; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* CARDS */
+        .card { background: var(--white); padding: 18px; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .user-progress-card { border-top: 4px solid var(--orange); }
+
+        /* INPUTS */
+        .form-group { margin-bottom: 15px; }
+        label { font-size: 0.7rem; font-weight: 700; color: #888; display: block; margin-bottom: 5px; text-transform: uppercase; }
+        select, input { width: 100%; padding: 12px; border-radius: 10px; border: 2px solid #edf2f7; background: #f8fafc; font-size: 16px; }
+        
+        .btn-primary { 
+            background: linear-gradient(135deg, var(--orange) 0%, #d68910 100%);
+            color: white; border: none; font-weight: 700; padding: 15px; border-radius: 12px;
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.3); font-size: 14px;
+        }
+
+        /* PROGRESS */
+        .progress-bar-bg { background: #eee; height: 12px; border-radius: 6px; margin: 10px 0; overflow: hidden; }
+        .progress-fill { background: linear-gradient(90deg, var(--orange), #f1c40f); height: 100%; transition: width 0.8s ease; }
+
+        /* DAILY SUMMARY */
+        .daily-detail-box { background: #f0f7ff; border-radius: 12px; padding: 12px; border: 1px solid #d0e7ff; margin-top: 10px; }
+        .daily-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted #bcd9ff; font-size: 12px; }
+        .user-tag { background: var(--navy); color: white; padding: 2px 6px; border-radius: 4px; font-size: 9px; margin-right: 5px; }
+
+        /* BOTTOM NAVIGATION */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: white;
+            display: flex; justify-content: space-around; padding: 10px 0;
+            border-top: 1px solid #ddd; box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-item { text-align: center; color: #888; font-size: 0.7rem; text-decoration: none; flex: 1; cursor: pointer; }
+        .nav-item i { font-size: 1.2rem; margin-bottom: 4px; display: block; }
+        .nav-item.active { color: var(--orange); }
+
+        /* LOG TABLE MOBILE */
+        .log-item { background: white; padding: 12px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #eee; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+    <header class="app-header">
+        <h1>🌙 MISI 1000 SUJUD</h1>
+        <div id="sync-status"><i class="fas fa-circle"></i> Memuatkan...</div>
+    </header>
+
+    <div class="main-container">
+        
+        <div id="home" class="page active">
+            <div class="card">
+                <h3 style="margin-top:0; font-size:1rem;"><i class="fas fa-pen-to-square"></i> Rekod Manual</h3>
+                <div class="form-group">
+                    <label>Pilih Peserta</label>
+                    <select id="userSelHome"></select>
+                </div>
+                <div class="form-group">
+                    <label>Jenis Solat</label>
+                    <select id="solatLabel"></select>
+                </div>
+                <div class="form-group">
+                    <label>Bilangan Rakaat</label>
+                    <input type="number" id="rakInput" placeholder="Cth: 8">
+                </div>
+                <button class="btn-primary" onclick="handleSave()">SIMPAN REKOD ✅</button>
+            </div>
+
+            <div class="card" style="border-left: 5px solid var(--blue);">
+                <h3 style="margin-top:0; font-size:1rem;"><i class="fas fa-calendar-day"></i> Perincian Hari Ini</h3>
+                <div id="dailyDetailList"></div>
+            </div>
+
+            <h3 style="font-size: 1rem; margin-top: 20px;"><i class="fas fa-medal"></i> Progres Peserta</h3>
+            <div id="userCardsContainer"></div>
+        </div>
+
+        <div id="users" class="page">
+            <div class="card">
+                <h3>Daftar Peserta Baru</h3>
+                <div class="form-group">
+                    <label>Nama Penuh</label>
+                    <input type="text" id="newName" placeholder="Cth: Ain Piqah">
+                </div>
+                <button class="btn-primary" onclick="addUser()">DAFTAR USER</button>
+            </div>
+        </div>
+
+        <div id="solat" class="page">
+            <div class="card">
+                <h3>Tambah Jenis Solat</h3>
+                <div class="form-group">
+                    <label>Nama Solat</label>
+                    <input type="text" id="newSolatName" placeholder="Cth: Solat Hajat">
+                </div>
+                <button class="btn-primary" onclick="addSolatType()">TAMBAH KE DROPDOWN</button>
+            </div>
+            <div id="solatListDisplay"></div>
+        </div>
+
+        <div id="log" class="page">
+            <h3 style="font-size: 1rem;">Sejarah Rekod</h3>
+            <div id="logContainer"></div>
+        </div>
+
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="showPage('home', this)"><i class="fas fa-th-large"></i>Dashboard</div>
+        <div class="nav-item" onclick="showPage('users', this)"><i class="fas fa-user-plus"></i>Peserta</div>
+        <div class="nav-item" onclick="showPage('solat', this)"><i class="fas fa-pray"></i>Solat</div>
+        <div class="nav-item" onclick="showPage('log', this)"><i class="fas fa-history"></i>Log</div>
+    </nav>
+
+    <script>
+        const API = "https://script.google.com/macros/s/AKfycbxGBhfzuzgO8nquMhxOakokKolQw0sYIzqnJidlGzC08lLkIs08jstjtg973OV0OrSg/exec";
+        const initialSolat = ["Solat Fardu", "Solat Terawih", "Solat Witir", "Solat Tahajud", "Solat Dhuha"];
+
+        let db = JSON.parse(localStorage.getItem('misiSujudDB')) || { 
+            users: [], logs: [], solatTypes: initialSolat 
+        };
+
+        function showPage(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(m => m.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            el.classList.add('active');
+            render();
+        }
+
+        async function handleSave() {
+            const name = document.getElementById('userSelHome').value;
+            const label = document.getElementById('solatLabel').value;
+            const rakaat = parseInt(document.getElementById('rakInput').value);
+            const date = new Date().toISOString().split('T')[0];
+
+            if(!name || !rakaat) return alert("Lengkapkan maklumat!");
+
+            const sujud = rakaat * 2;
+            db.users.find(u => u.name === name).total += sujud;
+            db.logs.unshift({ date, name, label, rakaat, sujud });
+            
+            saveLocal(); render(); syncCloud();
+            document.getElementById('rakInput').value = "";
+            alert("Berjaya disimpan!");
+        }
+
+        function render() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Dropdowns
+            document.getElementById('userSelHome').innerHTML = db.users.map(u => `<option value="${u.name}">${u.name}</option>`).join('');
+            document.getElementById('solatLabel').innerHTML = (db.solatTypes || initialSolat).map(s => `<option value="${s}">${s}</option>`).join('');
+
+            // Individual User Cards
+            document.getElementById('userCardsContainer').innerHTML = db.users.map(u => {
+                const p = Math.min((u.total / 1000 * 100), 100).toFixed(1);
+                return `
+                <div class="card user-progress-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>${u.name}</strong>
+                        <span style="color:var(--orange); font-weight:bold;">${u.total} / 1000</span>
+                    </div>
+                    <div class="progress-bar-bg"><div class="progress-fill" style="width:${p}%"></div></div>
+                </div>`;
+            }).join('') || '<div class="card" style="text-align:center;">Klik tab "Peserta" untuk daftar.</div>';
+
+            // Today Detail
+            const todayLogs = db.logs.filter(l => l.date === today);
+            document.getElementById('dailyDetailList').innerHTML = todayLogs.length ? todayLogs.map(l => `
+                <div class="daily-row">
+                    <span><span class="user-tag">${l.name}</span> ${l.label}</span>
+                    <span>${l.rakaat}r (${l.sujud}s)</span>
+                </div>
+            `).join('') : '<div style="color:#aaa; font-size:12px;">Tiada rekod hari ini.</div>';
+
+            // Log List (Mobile Style)
+            document.getElementById('logContainer').innerHTML = db.logs.map(l => `
+                <div class="log-item">
+                    <div style="display:flex; justify-content:space-between;"><b>${l.name}</b> <small>${l.date}</small></div>
+                    <div style="color:#666; margin-top:5px;">${l.label} • ${l.rakaat} Rakaat (+${l.sujud}s)</div>
+                </div>
+            `).join('');
+
+            // Solat List
+            document.getElementById('solatListDisplay').innerHTML = (db.solatTypes || initialSolat).map(s => `<div class="card" style="padding:10px; margin-bottom:5px;">• ${s}</div>`).join('');
+        }
+
+        function addUser() {
+            const n = document.getElementById('newName').value.trim();
+            if(!n) return;
+            db.users.push({ name: n, total: 0 });
+            document.getElementById('newName').value = "";
+            saveLocal(); render(); syncCloud(); alert("Daftar berjaya!");
+        }
+
+        function addSolatType() {
+            const s = document.getElementById('newSolatName').value.trim();
+            if(!s) return;
+            if(!db.solatTypes) db.solatTypes = initialSolat;
+            if(!db.solatTypes.includes(s)) db.solatTypes.push(s);
+            document.getElementById('newSolatName').value = "";
+            saveLocal(); render(); syncCloud(); alert("Solat ditambah!");
+        }
+
+        async function syncCloud() {
+            setStatus("Syncing...", "offline");
+            try {
+                await fetch(API, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: "save", db: JSON.stringify(db) }) });
+                setStatus("Online", "online");
+            } catch (e) { setStatus("Offline", "offline"); }
+        }
+
+        async function loadCloud() {
+            try {
+                const res = await fetch(API + "?action=load");
+                const cloud = await res.json();
+                if(cloud && cloud.users) { db = cloud; saveLocal(); render(); setStatus("Online", "online"); }
+            } catch (e) { setStatus("Offline", "offline"); render(); }
+        }
+
+        function saveLocal() { localStorage.setItem('misiSujudDB', JSON.stringify(db)); }
+        function setStatus(t, c) { const s = document.getElementById('sync-status'); s.innerHTML = `<i class="fas fa-circle"></i> ${t}`; s.className = 'status-' + c; }
+        function resetAll() { if(confirm("Padam semua data?")) { localStorage.clear(); location.reload(); } }
+
+        window.onload = () => { render(); loadCloud(); };
+    </script>
+</body>
+</html>
